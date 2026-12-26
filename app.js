@@ -26,10 +26,24 @@ let openId = null;
 let days = 1;
 let watchlist = [];
 
+const TRUSTED_IMAGE_HOSTS = new Set(["coin-images.coingecko.com", "assets.coingecko.com"]);
+
+// Only accept HTTPS images from CoinGecko hosts before injecting into <img src> or CSS url()
+function safeImageUrl(raw) {
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" || !TRUSTED_IMAGE_HOSTS.has(parsed.hostname)) return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
 // Saved stars. Storage can fail or hold bad data, so we guard it.
 try {
   const saved = JSON.parse(localStorage.getItem("watchlist"));
-  if (Array.isArray(saved)) watchlist = saved;
+  if (Array.isArray(saved)) watchlist = saved.filter((id) => typeof id === "string");
 } catch {}
 
 function toggleStar(id) {
@@ -120,7 +134,9 @@ async function loadChart() {
     if (!saved || Date.now() - saved.time > 300000) {
       const response = await fetch(apiUrl(`${openId}/ohlc`, params));
       if (!response.ok) throw new Error();
-      saved = { time: Date.now(), data: await response.json() };
+      const payload = await response.json();
+      if (!Array.isArray(payload)) throw new Error();
+      saved = { time: Date.now(), data: payload };
       chartCache.set(key, saved);
     }
     if (request !== chartRequest) return;
@@ -221,8 +237,9 @@ function render() {
 
   for (const coin of shown) {
     const item = make("div", "coin");
+    const safeLogo = safeImageUrl(coin.image);
     item.style.setProperty("--tint", tints[coin.symbol] ?? "#d4a64a");
-    item.style.setProperty("--logo", `url("${coin.image}")`);
+    if (safeLogo) item.style.setProperty("--logo", `url("${encodeURI(safeLogo)}")`);
     const row = make("div", "flex flex-wrap items-center gap-x-3 gap-y-2 py-3");
 
     const saved = watchlist.includes(coin.id);
@@ -240,7 +257,7 @@ function render() {
     open.ariaExpanded = String(openId === coin.id);
     open.id = `open-${coin.id}`;
     const logo = make("img", "h-7 w-7 shrink-0");
-    logo.src = coin.image;
+    if (safeLogo) logo.src = safeLogo;
     logo.alt = "";
     const name = make("span", "min-w-0 flex-1");
     name.title = coin.name;
@@ -268,10 +285,12 @@ function render() {
 async function loadMood() {
   try {
     const response = await fetch("https://api.alternative.me/fng/?limit=1");
+    if (!response.ok) throw new Error();
     const { value, value_classification } = (await response.json()).data[0];
-    $("#fngValue").textContent = value;
+    const clamped = Math.max(0, Math.min(100, Number(value) || 0));
+    $("#fngValue").textContent = String(clamped);
     $("#fngLabel").textContent = value_classification;
-    $("#fngBar").style.width = `${Number(value)}%`;
+    $("#fngBar").style.width = `${clamped}%`;
   } catch {
     $("#fngLabel").textContent = "Unavailable right now";
   }
@@ -287,6 +306,7 @@ async function loadCoins() {
     if (response.status === 429) throw new Error("Too many requests (rate limit).");
     if (!response.ok) throw new Error(`Request failed (${response.status}).`);
     const data = await response.json();
+    if (!Array.isArray(data)) throw new Error("Unexpected response from server.");
     if (currency !== currencySelect.value) return;
     coins = data;
     statusText.textContent = `Updated ${new Date().toLocaleTimeString()}`;
@@ -344,8 +364,19 @@ currencySelect.addEventListener("change", () => {
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
 
+function loadLocalConfig() {
+  if (!isLocal) return Promise.resolve();
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "config.js";
+    script.onload = resolve;
+    script.onerror = resolve;
+    document.head.append(script);
+  });
+}
+
 render();
-loadCoins();
+loadLocalConfig().then(loadCoins);
 loadMood();
 setInterval(loadMood, 3600000);
 

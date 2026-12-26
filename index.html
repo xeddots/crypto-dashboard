@@ -6,7 +6,7 @@
   <title>XedBoard</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text x='4' y='26' font-size='30' fill='%23d4a64a'>X</text></svg>">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4" crossorigin="anonymous"></script>
   <style type="text/tailwindcss">
     @theme {
       --color-ink: #07090f;
@@ -140,7 +140,7 @@
         <p class="text-3xl font-bold text-gold" id="fngValue">--</p>
         <p class="text-sm" id="fngLabel">Loading...</p>
         <div class="mt-2 h-1 bg-line"><div id="fngBar" class="h-1 bg-gold" style="width:0"></div></div>
-        <a class="mt-2 block text-xs text-muted underline" href="https://alternative.me/crypto/fear-and-greed-index/">Source: Alternative.me</a>
+        <a class="mt-2 block text-xs text-muted underline" href="https://alternative.me/crypto/fear-and-greed-index/" rel="noopener noreferrer">Source: Alternative.me</a>
       </div>
       <div id="highlights" class="flex min-w-0 snap-x gap-3 overflow-x-auto sm:col-span-3 sm:grid sm:grid-cols-3"></div>
     </section>
@@ -170,12 +170,15 @@
     <div id="list" class="mt-2"></div>
 
     <footer class="mt-8 text-xs text-muted">
-      Prices by <a class="underline" href="https://www.coingecko.com">CoinGecko</a>. Charts by <a class="underline" href="https://www.tradingview.com">TradingView</a>.
+      Prices by <a class="underline" href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a>. Charts by <a class="underline" href="https://www.tradingview.com" rel="noopener noreferrer">TradingView</a>.
       Mood score is XedBoard's own estimate, not financial advice.
     </footer>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
-  <script src="config.js"></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"
+    integrity="sha384-8J8e9bGIwf7e9BLO5rwf4zJwNRKcypGnvuGzORD/t4TrFA1gWbl3Hsi/RvyWwBKl"
+    crossorigin="anonymous"
+  ></script>
   <script src="app.js"></script>
 </body>
 </html>
