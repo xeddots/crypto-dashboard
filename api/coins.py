@@ -22,7 +22,10 @@ def build_url(query):
         options = {"vs_currency": currency, "days": params["days"]}
     else:
         return None
+    if query != urlencode({**options, "path": path}):
+        return None
     return f"{API}{path}?{urlencode(options)}"
+    
 
 
 class handler(BaseHTTPRequestHandler):
